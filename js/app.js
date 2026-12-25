@@ -2178,7 +2178,8 @@ function renderCoreSession() {
   $("#core-progress-fill").style.width = `${((coreSession.step + 1) / CORE_STEPS.length) * 100}%`;
   $("#btn-core-session-toggle").textContent = coreSession.running ? "一時停止" : "再開";
   const workLeft = CORE_STEPS.slice(coreSession.step + 1).some(item => item.kind === "work");
-  $("#btn-core-session-next").textContent = workLeft ? "次の種目へ" : "完了";
+  $("#btn-core-session-next").textContent = workLeft ? "次の種目へ ›" : "完了";
+  $("#btn-core-session-prev").disabled = step.index === 0;
 }
 
 function coreTimerStart() {
@@ -2269,6 +2270,33 @@ function nextCoreExercise() {
   renderCoreSession();
 }
 
+// 指定ステップの先頭へ移動する（実施フェーズは40秒、休憩は20秒から）
+function jumpCoreStep(step, { run = true } = {}) {
+  if (!coreSession) return;
+  coreSession.step = step;
+  coreSession.remain = CORE_STEPS[step].seconds;
+  coreSession.endsAt = Date.now() + coreSession.remain * 1000;
+  coreSession.running = run;
+  if (run) coreTimerStart();
+  else coreTimerStop();
+  renderCoreSession();
+}
+
+// 前の種目の実施フェーズ先頭へ戻る（種目1のときは何もしない）
+function prevCoreExercise() {
+  if (!coreSession) return;
+  const current = CORE_STEPS[coreSession.step];
+  if (current.index === 0) return;
+  jumpCoreStep((current.index - 1) * 2);
+}
+
+// タイマーを最初（種目1・残り15:00・実施フェーズ先頭）へ戻して一時停止する
+function restartCoreSession() {
+  if (!coreSession) return;
+  jumpCoreStep(0, { run: false });
+  toast("最初から 15:00 に戻しました");
+}
+
 function finishCoreSession() {
   stopCoreSession({ silent: true });
   toast("15種目 完了！おつかれさまでした");
@@ -2278,6 +2306,8 @@ function finishCoreSession() {
 $("#btn-core-back").addEventListener("click", () => showViewAndFocus(ui.coreFrom === "picker" ? "picker" : "home", ui.coreFrom === "picker" ? "#picker-date-label" : "#btn-entry-weight"));
 $("#btn-core-start").addEventListener("click", startCoreSession);
 $("#btn-core-session-close").addEventListener("click", () => stopCoreSession());
+$("#btn-core-session-restart").addEventListener("click", restartCoreSession);
+$("#btn-core-session-prev").addEventListener("click", prevCoreExercise);
 $("#btn-core-session-toggle").addEventListener("click", toggleCoreSession);
 $("#btn-core-session-next").addEventListener("click", nextCoreExercise);
 $("#core-filters").addEventListener("click", event => {

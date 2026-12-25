@@ -88,6 +88,18 @@ test("the session timer advances, pauses and stops", () => {
   assert.match(app, /clearInterval\(coreSession\.timerId\)/);
 });
 
+test("the session timer can go to the previous exercise and restart from the beginning", () => {
+  assert.match(html, /id="btn-core-session-prev"/);
+  assert.match(html, /id="btn-core-session-restart"/);
+  assert.match(app, /function prevCoreExercise\(\)/);
+  assert.match(app, /function restartCoreSession\(\)/);
+  assert.match(app, /function jumpCoreStep\(step, \{ run = true \} = \{\}\)/);
+  assert.match(app, /\(current\.index - 1\) \* 2/);
+  assert.match(app, /jumpCoreStep\(0, \{ run: false \}\)/);
+  assert.match(app, /\.disabled = step\.index === 0;/);
+  assert.match(css, /\.core-session-btn:disabled/);
+});
+
 test("core styles and offline cache ship the new module", () => {
   assert.match(css, /\.core-card \{/);
   assert.match(css, /\.core-session-timer b/);
